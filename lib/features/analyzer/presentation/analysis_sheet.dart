@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../shared/models/track.dart';
 import '../../classification/domain/classifier.dart';
 import 'analysis_controller.dart';
@@ -9,7 +9,6 @@ import 'analysis_controller.dart';
 void showAnalysisSheet(BuildContext context, Track track) {
   showModalBottomSheet<void>(
     context: context,
-    backgroundColor: AppColors.surface,
     isScrollControlled: true,
     builder: (_) => _AnalysisSheet(track: track),
   );
@@ -78,10 +77,7 @@ class _AnalysisSheet extends ConsumerWidget {
             const SizedBox(height: 20),
             Text(
               'Ambiance : ${mood.label}${overridden ? ' (choisie par toi)' : ''}',
-              style: const TextStyle(
-                color: AppColors.text,
-                fontWeight: FontWeight.w600,
-              ),
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 10),
             SegmentedButton<Mood>(
@@ -117,13 +113,14 @@ class _Row extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(color: AppColors.textMuted)),
-          Text(value, style: const TextStyle(color: AppColors.text)),
+          Text(label, style: TextStyle(color: p.textSecondary)),
+          Text(value),
         ],
       ),
     );

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../analyzer/presentation/analysis_controller.dart';
 import '../../classification/domain/classifier.dart';
 import '../../library/presentation/library_controller.dart';
@@ -25,34 +25,29 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     final results = ref.watch(analysisProvider.select((s) => s.results));
 
     final q = _query.trim().toLowerCase();
-    final filtered =
-        tracks.where((t) {
-          final r = results[t.id];
-          final mood = r?.mood ?? Mood.unknown;
-          final tempo = r?.tempo ?? TempoCategory.unknown;
-          if (_moods.isNotEmpty && !_moods.contains(mood)) return false;
-          if (_tempos.isNotEmpty && !_tempos.contains(tempo)) return false;
-          if (q.isNotEmpty &&
-              !t.title.toLowerCase().contains(q) &&
-              !t.artist.toLowerCase().contains(q)) {
-            return false;
-          }
-          return true;
-        }).toList()..sort(
-          (a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()),
-        );
+    final filtered = tracks.where((t) {
+      final r = results[t.id];
+      final mood = r?.mood ?? Mood.unknown;
+      final tempo = r?.tempo ?? TempoCategory.unknown;
+      if (_moods.isNotEmpty && !_moods.contains(mood)) return false;
+      if (_tempos.isNotEmpty && !_tempos.contains(tempo)) return false;
+      if (q.isNotEmpty &&
+          !t.title.toLowerCase().contains(q) &&
+          !t.artist.toLowerCase().contains(q)) {
+        return false;
+      }
+      return true;
+    }).toList()
+      ..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          'Discover',
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
+        title: Text('Discover', style: Theme.of(context).textTheme.headlineSmall),
       ),
       body: ListView.builder(
         itemCount: filtered.length + 1,
         itemBuilder: (context, i) {
-          if (i == 0) return _header(filtered.length);
+          if (i == 0) return _header(context, filtered.length);
           final track = filtered[i - 1];
           return TrackTile(track: track, queue: filtered, index: i - 1);
         },
@@ -60,7 +55,8 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     );
   }
 
-  Widget _header(int count) {
+  Widget _header(BuildContext context, int count) {
+    final p = context.palette;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       child: Column(
@@ -68,7 +64,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
         children: [
           const _AnalysisCard(),
           const SizedBox(height: 16),
-          const Text('Ambiance', style: TextStyle(color: AppColors.textMuted)),
+          Text('Ambiance', style: TextStyle(color: p.textSecondary)),
           const SizedBox(height: 6),
           Wrap(
             spacing: 8,
@@ -77,13 +73,14 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                 FilterChip(
                   label: Text(m.label),
                   selected: _moods.contains(m),
-                  onSelected: (on) =>
-                      setState(() => on ? _moods.add(m) : _moods.remove(m)),
+                  onSelected: (on) => setState(
+                    () => on ? _moods.add(m) : _moods.remove(m),
+                  ),
                 ),
             ],
           ),
           const SizedBox(height: 12),
-          const Text('Tempo', style: TextStyle(color: AppColors.textMuted)),
+          Text('Tempo', style: TextStyle(color: p.textSecondary)),
           const SizedBox(height: 6),
           Wrap(
             spacing: 8,
@@ -92,8 +89,9 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                 FilterChip(
                   label: Text(t.label),
                   selected: _tempos.contains(t),
-                  onSelected: (on) =>
-                      setState(() => on ? _tempos.add(t) : _tempos.remove(t)),
+                  onSelected: (on) => setState(
+                    () => on ? _tempos.add(t) : _tempos.remove(t),
+                  ),
                 ),
             ],
           ),
@@ -104,7 +102,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
               hintText: 'Filtrer par titre ou artiste',
               prefixIcon: const Icon(Icons.search_rounded),
               filled: true,
-              fillColor: AppColors.surface,
+              fillColor: p.surfaceSecondary,
               contentPadding: EdgeInsets.zero,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
@@ -113,10 +111,8 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          Text(
-            '$count morceau${count > 1 ? 'x' : ''}',
-            style: const TextStyle(color: AppColors.textMuted),
-          ),
+          Text('$count morceau${count > 1 ? 'x' : ''}',
+              style: TextStyle(color: p.textSecondary)),
         ],
       ),
     );
@@ -128,6 +124,7 @@ class _AnalysisCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.palette;
     final tracks = ref.watch(libraryProvider.select((s) => s.tracks));
     final state = ref.watch(analysisProvider);
     final controller = ref.read(analysisProvider.notifier);
@@ -153,31 +150,25 @@ class _AnalysisCard extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.elevated,
+        color: p.surfaceSecondary,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            status,
-            style: const TextStyle(
-              color: AppColors.text,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
+          Text(status,
+              style: TextStyle(
+                  color: p.textPrimary, fontWeight: FontWeight.w600)),
           const SizedBox(height: 4),
-          Text(
-            '$analyzed / ${tracks.length} morceaux analysés',
-            style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
-          ),
+          Text('$analyzed / ${tracks.length} morceaux analysés',
+              style: TextStyle(color: p.textSecondary, fontSize: 12)),
           const SizedBox(height: 12),
           LinearProgressIndicator(
             value: progress,
             minHeight: 6,
             borderRadius: BorderRadius.circular(3),
-            color: AppColors.accent,
-            backgroundColor: AppColors.surface,
+            color: p.progressActive,
+            backgroundColor: p.progressTrack,
           ),
           const SizedBox(height: 12),
           Row(

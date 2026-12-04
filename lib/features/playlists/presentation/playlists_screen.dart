@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../data/playlist_providers.dart';
 import 'playlist_detail_screen.dart';
 import 'widgets/playlist_dialogs.dart';
@@ -13,6 +13,7 @@ class PlaylistsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.palette;
     final autos = ref.watch(autoPlaylistsProvider);
     final playlists = ref.watch(playlistsProvider);
     final notifier = ref.read(playlistsProvider.notifier);
@@ -40,10 +41,7 @@ class PlaylistsScreen extends ConsumerWidget {
           for (final a in autos)
             ListTile(
               leading: _IconBox(a.icon),
-              title: Text(
-                a.name,
-                style: const TextStyle(color: AppColors.text),
-              ),
+              title: Text(a.name),
               subtitle: Text(_count(a.tracks.length)),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(
@@ -57,38 +55,30 @@ class PlaylistsScreen extends ConsumerWidget {
               padding: EdgeInsets.fromLTRB(16, 4, 16, 16),
               child: Text('Aucune playlist. Appuie sur + pour en créer une.'),
             ),
-          for (final p in playlists)
+          for (final pl in playlists)
             ListTile(
               leading: const _IconBox(Icons.queue_music_rounded),
-              title: Text(
-                p.name,
-                style: const TextStyle(color: AppColors.text),
-              ),
-              subtitle: Text(_count(p.trackIds.length)),
+              title: Text(pl.name),
+              subtitle: Text(_count(pl.trackIds.length)),
               trailing: PopupMenuButton<String>(
-                icon: const Icon(
-                  Icons.more_vert_rounded,
-                  color: AppColors.textMuted,
-                ),
-                color: AppColors.elevated,
+                icon: Icon(Icons.more_vert_rounded, color: p.textSecondary),
                 onSelected: (value) async {
                   if (value == 'rename') {
                     final name = await askPlaylistName(
                       context,
                       title: 'Renommer la playlist',
-                      initial: p.name,
+                      initial: pl.name,
                     );
                     if (name != null && name.isNotEmpty) {
-                      await notifier.rename(p.id, name);
+                      await notifier.rename(pl.id, name);
                     }
                   } else if (value == 'delete') {
                     final confirmed = await showDialog<bool>(
                       context: context,
                       builder: (ctx) => AlertDialog(
-                        backgroundColor: AppColors.elevated,
                         title: const Text('Supprimer la playlist ?'),
                         content: Text(
-                          '« ${p.name} » sera supprimée. Tes fichiers audio ne sont pas touchés.',
+                          '« ${pl.name} » sera supprimée. Tes fichiers audio ne sont pas touchés.',
                         ),
                         actions: [
                           TextButton(
@@ -102,7 +92,7 @@ class PlaylistsScreen extends ConsumerWidget {
                         ],
                       ),
                     );
-                    if (confirmed == true) await notifier.delete(p.id);
+                    if (confirmed == true) await notifier.delete(pl.id);
                   }
                 },
                 itemBuilder: (_) => const [
@@ -112,7 +102,7 @@ class PlaylistsScreen extends ConsumerWidget {
               ),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(
-                  builder: (_) => PlaylistDetailScreen(playlistId: p.id),
+                  builder: (_) => PlaylistDetailScreen(playlistId: pl.id),
                 ),
               ),
             ),
@@ -129,12 +119,13 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
       child: Text(
         text.toUpperCase(),
-        style: const TextStyle(
-          color: AppColors.accent,
+        style: TextStyle(
+          color: p.highlight,
           fontSize: 12,
           fontWeight: FontWeight.w700,
           letterSpacing: 1.2,
@@ -150,14 +141,15 @@ class _IconBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Container(
       width: 48,
       height: 48,
       decoration: BoxDecoration(
-        color: AppColors.elevated,
+        color: p.surfaceSecondary,
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Icon(icon, color: AppColors.accent),
+      child: Icon(icon, color: p.highlight),
     );
   }
 }

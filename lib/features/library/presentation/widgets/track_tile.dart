@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../shared/widgets/track_artwork.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_palette.dart';
 import '../../../../core/utils/format.dart';
 import '../../../../shared/models/track.dart';
+import '../../../../shared/widgets/track_artwork.dart';
 import '../../../analyzer/presentation/analysis_controller.dart';
 import '../../../analyzer/presentation/analysis_sheet.dart';
 import '../../../classification/domain/classifier.dart';
@@ -30,15 +30,13 @@ class TrackTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isCurrent = ref.watch(
-      currentTrackProvider.select((t) => t?.id == track.id),
-    );
-    final isFavorite = ref.watch(
-      favoritesProvider.select((s) => s.contains(track.id)),
-    );
-    final result = ref.watch(
-      analysisProvider.select((s) => s.results[track.id]),
-    );
+    final p = context.palette;
+    final isCurrent =
+        ref.watch(currentTrackProvider.select((t) => t?.id == track.id));
+    final isFavorite =
+        ref.watch(favoritesProvider.select((s) => s.contains(track.id)));
+    final result =
+        ref.watch(analysisProvider.select((s) => s.results[track.id]));
 
     var subtitle = '${track.artist} · ${formatDuration(track.durationMs)}';
     if (result != null && result.mood != Mood.unknown) {
@@ -55,12 +53,15 @@ class TrackTile extends ConsumerWidget {
         track.title,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: TextStyle(color: isCurrent ? AppColors.accent : AppColors.text),
+        style: TextStyle(color: isCurrent ? p.highlight : p.textPrimary),
       ),
-      subtitle: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: Text(
+        subtitle,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
       trailing: PopupMenuButton<String>(
-        icon: const Icon(Icons.more_vert_rounded, color: AppColors.textMuted),
-        color: AppColors.elevated,
+        icon: Icon(Icons.more_vert_rounded, color: p.textSecondary),
         onSelected: (value) {
           switch (value) {
             case 'favorite':
@@ -76,9 +77,7 @@ class TrackTile extends ConsumerWidget {
         itemBuilder: (_) => [
           PopupMenuItem(
             value: 'favorite',
-            child: Text(
-              isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris',
-            ),
+            child: Text(isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris'),
           ),
           const PopupMenuItem(
             value: 'playlist',

@@ -1,18 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio/just_audio.dart';
-import '../../../shared/widgets/track_artwork.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../core/utils/format.dart';
-import '../data/player_providers.dart';
+import '../../../shared/widgets/track_artwork.dart';
 import '../../library/data/user_data_providers.dart';
+import '../data/player_providers.dart';
 
 class NowPlayingScreen extends ConsumerWidget {
   const NowPlayingScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.palette;
     final track = ref.watch(currentTrackProvider);
 
     if (track == null) {
@@ -20,7 +21,9 @@ class NowPlayingScreen extends ConsumerWidget {
     }
 
     return Scaffold(
+      backgroundColor: p.playerBackground,
       appBar: AppBar(
+        backgroundColor: p.playerBackground,
         leading: IconButton(
           icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 32),
           onPressed: () => Navigator.of(context).pop(),
@@ -33,9 +36,7 @@ class NowPlayingScreen extends ConsumerWidget {
           child: Column(
             children: [
               const SizedBox(height: 12),
-              Expanded(
-                child: Center(child: _Artwork(trackId: track.id)),
-              ),
+              Expanded(child: Center(child: _Artwork(trackId: track.id))),
               const SizedBox(height: 32),
               Text(
                 track.title,
@@ -50,10 +51,7 @@ class NowPlayingScreen extends ConsumerWidget {
                 textAlign: TextAlign.center,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AppColors.textMuted,
-                  fontSize: 16,
-                ),
+                style: TextStyle(color: p.textSecondary, fontSize: 16),
               ),
               const SizedBox(height: 28),
               const _SeekBar(),
@@ -76,6 +74,7 @@ class _Artwork extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return LayoutBuilder(
       builder: (context, constraints) {
         final side = constraints.maxWidth < constraints.maxHeight
@@ -88,7 +87,7 @@ class _Artwork extends StatelessWidget {
             borderRadius: BorderRadius.circular(28),
             boxShadow: [
               BoxShadow(
-                color: AppColors.primary.withValues(alpha: 0.35),
+                color: p.primary.withValues(alpha: 0.35),
                 blurRadius: 40,
                 spreadRadius: 2,
               ),
@@ -118,13 +117,13 @@ class _SeekBarState extends ConsumerState<_SeekBar> {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     final position = ref.watch(positionProvider).value ?? Duration.zero;
     final duration = ref.watch(durationProvider).value ?? Duration.zero;
     final service = ref.read(playerServiceProvider);
 
-    final maxMs = duration.inMilliseconds > 0
-        ? duration.inMilliseconds.toDouble()
-        : 1.0;
+    final maxMs =
+        duration.inMilliseconds > 0 ? duration.inMilliseconds.toDouble() : 1.0;
     final value = (_drag ?? position.inMilliseconds.toDouble())
         .clamp(0.0, maxMs)
         .toDouble();
@@ -140,8 +139,6 @@ class _SeekBarState extends ConsumerState<_SeekBar> {
           child: Slider(
             value: value,
             max: maxMs,
-            activeColor: AppColors.accent,
-            inactiveColor: AppColors.elevated,
             onChanged: (v) => setState(() => _drag = v),
             onChangeEnd: (v) {
               service.seek(Duration(milliseconds: v.round()));
@@ -154,20 +151,10 @@ class _SeekBarState extends ConsumerState<_SeekBar> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                formatDuration(value.round()),
-                style: const TextStyle(
-                  color: AppColors.textMuted,
-                  fontSize: 12,
-                ),
-              ),
-              Text(
-                formatDuration(duration.inMilliseconds),
-                style: const TextStyle(
-                  color: AppColors.textMuted,
-                  fontSize: 12,
-                ),
-              ),
+              Text(formatDuration(value.round()),
+                  style: TextStyle(color: p.textSecondary, fontSize: 12)),
+              Text(formatDuration(duration.inMilliseconds),
+                  style: TextStyle(color: p.textSecondary, fontSize: 12)),
             ],
           ),
         ),
@@ -181,6 +168,7 @@ class _MainControls extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.palette;
     final playing = ref.watch(playingProvider).value ?? false;
     final service = ref.read(playerServiceProvider);
 
@@ -193,9 +181,9 @@ class _MainControls extends ConsumerWidget {
         ),
         const SizedBox(width: 24),
         Material(
-          color: AppColors.primary,
+          color: p.primary,
           elevation: 10,
-          shadowColor: AppColors.primary,
+          shadowColor: p.primary,
           shape: const CircleBorder(),
           child: InkWell(
             customBorder: const CircleBorder(),
@@ -212,7 +200,7 @@ class _MainControls extends ConsumerWidget {
                     playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
                     key: ValueKey(playing),
                     size: 46,
-                    color: AppColors.text,
+                    color: p.onPrimary,
                   ),
                 ),
               ),
@@ -220,7 +208,10 @@ class _MainControls extends ConsumerWidget {
           ),
         ),
         const SizedBox(width: 24),
-        _SquircleButton(icon: Icons.skip_next_rounded, onTap: service.next),
+        _SquircleButton(
+          icon: Icons.skip_next_rounded,
+          onTap: service.next,
+        ),
       ],
     );
   }
@@ -234,17 +225,17 @@ class _SquircleButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(22);
+    final p = context.palette;
     return Material(
-      color: AppColors.elevated,
-      borderRadius: radius,
+      color: p.surfaceSecondary,
+      borderRadius: BorderRadius.circular(22),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: SizedBox(
           width: 66,
           height: 66,
-          child: Icon(icon, size: 36, color: AppColors.text),
+          child: Icon(icon, size: 36, color: p.textPrimary),
         ),
       ),
     );
@@ -260,8 +251,7 @@ class _SecondaryControls extends ConsumerWidget {
     final shuffle = ref.watch(shuffleProvider).value ?? false;
     final loop = ref.watch(loopModeProvider).value ?? LoopMode.off;
     final service = ref.read(playerServiceProvider);
-    final isFavorite =
-        track != null &&
+    final isFavorite = track != null &&
         ref.watch(favoritesProvider.select((s) => s.contains(track.id)));
 
     return Row(
@@ -313,12 +303,10 @@ class _ToggleButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(18);
+    final p = context.palette;
     return Material(
-      color: active
-          ? AppColors.primary.withValues(alpha: 0.25)
-          : Colors.transparent,
-      borderRadius: radius,
+      color: active ? p.primary.withValues(alpha: 0.25) : Colors.transparent,
+      borderRadius: BorderRadius.circular(18),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -328,7 +316,7 @@ class _ToggleButton extends StatelessWidget {
           child: Icon(
             icon,
             size: 26,
-            color: active ? AppColors.accent : AppColors.textMuted,
+            color: active ? p.highlight : p.textSecondary,
           ),
         ),
       ),
@@ -339,10 +327,10 @@ class _ToggleButton extends StatelessWidget {
 void _showQueue(BuildContext context) {
   showModalBottomSheet(
     context: context,
-    backgroundColor: AppColors.surface,
     isScrollControlled: true,
     builder: (_) => Consumer(
       builder: (context, ref, _) {
+        final p = context.palette;
         final queue = ref.watch(queueProvider);
         final index = ref.watch(currentIndexProvider).value;
         final service = ref.read(playerServiceProvider);
@@ -354,17 +342,11 @@ void _showQueue(BuildContext context) {
               final t = queue[i];
               return ListTile(
                 selected: i == index,
-                selectedColor: AppColors.accent,
-                title: Text(
-                  t.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                subtitle: Text(
-                  t.artist,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                selectedColor: p.highlight,
+                title: Text(t.title,
+                    maxLines: 1, overflow: TextOverflow.ellipsis),
+                subtitle: Text(t.artist,
+                    maxLines: 1, overflow: TextOverflow.ellipsis),
                 onTap: () => service.seekToIndex(i),
               );
             },

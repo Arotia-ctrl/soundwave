@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_info.dart';
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
+import '../../../core/theme/app_themes.dart';
 import '../../analyzer/presentation/analysis_controller.dart';
 import '../../library/data/user_data_providers.dart';
 import '../../library/presentation/library_controller.dart';
@@ -10,8 +11,7 @@ import '../../playlists/data/playlist_providers.dart';
 import '../data/data_maintenance_repository.dart';
 import '../data/settings_controller.dart';
 import '../data/system_service.dart';
-
-const Color _danger = Color(0xFFFF6B6B);
+import 'themes_screen.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -51,10 +51,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     required String action,
     bool destructive = false,
   }) async {
+    final p = context.palette;
     final result = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.elevated,
         title: Text(title),
         content: Text(message),
         actions: [
@@ -64,7 +64,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           FilledButton(
             style: destructive
-                ? FilledButton.styleFrom(backgroundColor: _danger)
+                ? FilledButton.styleFrom(
+                    backgroundColor: p.danger,
+                    foregroundColor: onColorFor(p.danger),
+                  )
                 : null,
             onPressed: () => Navigator.of(ctx).pop(true),
             child: Text(action),
@@ -139,7 +142,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Future<void> _clearHistory() async {
     final ok = await _confirm(
       title: "Effacer l'historique ?",
-      message: "Les listes Recently Played et Most Played seront vidées.",
+      message: 'Les listes Recently Played et Most Played seront vidées.',
       action: 'Effacer',
     );
     if (!ok) return;
@@ -149,6 +152,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     final settings = ref.watch(settingsProvider);
     final settingsNotifier = ref.read(settingsProvider.notifier);
     final permissions = ref.watch(permissionInfoProvider).value;
@@ -173,18 +177,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       body: ListView(
         children: [
           const _Section('Apparence'),
-          const ListTile(
-            leading: Icon(Icons.palette_rounded, color: AppColors.accent),
-            title: Text('Thème'),
-            subtitle: Text('Dark Purple'),
+          ListTile(
+            leading: const Icon(Icons.palette_rounded),
+            title: const Text('Thème'),
+            subtitle: Text(AppThemes.byId(settings.themeId).name),
+            trailing: Icon(Icons.chevron_right_rounded, color: p.textSecondary),
+            onTap: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const ThemesScreen())),
           ),
 
           const _Section('Permissions'),
           ListTile(
-            leading: const Icon(
-              Icons.library_music_rounded,
-              color: AppColors.accent,
-            ),
+            leading: const Icon(Icons.library_music_rounded),
             title: const Text('Accès à la musique'),
             subtitle: Text(
               permissions == null
@@ -204,10 +209,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 : null,
           ),
           ListTile(
-            leading: const Icon(
-              Icons.notifications_rounded,
-              color: AppColors.accent,
-            ),
+            leading: const Icon(Icons.notifications_rounded),
             title: const Text('Notifications de lecture'),
             subtitle: Text(
               permissions == null
@@ -220,17 +222,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
           ),
           ListTile(
-            leading: const Icon(
-              Icons.settings_applications_rounded,
-              color: AppColors.accent,
-            ),
+            leading: const Icon(Icons.settings_applications_rounded),
             title: const Text("Paramètres Android de l'application"),
             onTap: system.openAppSettings,
           ),
 
           const _Section('Bibliothèque'),
           ListTile(
-            leading: const Icon(Icons.refresh_rounded, color: AppColors.accent),
+            leading: const Icon(Icons.refresh_rounded),
             title: const Text('Scanner maintenant'),
             subtitle: Text(
               '${library.tracks.length} morceau${library.tracks.length > 1 ? 'x' : ''} trouvés',
@@ -245,17 +244,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
           const _Section('Lecture'),
           SwitchListTile(
-            secondary: const Icon(
-              Icons.restore_rounded,
-              color: AppColors.accent,
-            ),
+            secondary: const Icon(Icons.restore_rounded),
             title: const Text('Reprendre la lecture au lancement'),
             subtitle: const Text('Retrouve le dernier morceau et sa position'),
             value: settings.resumePlayback,
             onChanged: settingsNotifier.setResumePlayback,
           ),
           ListTile(
-            leading: const Icon(Icons.timer_rounded, color: AppColors.accent),
+            leading: const Icon(Icons.timer_rounded),
             title: const Text('Écoute comptée après'),
             subtitle: Padding(
               padding: const EdgeInsets.only(top: 8),
@@ -275,10 +271,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
           const _Section('Analyse'),
           SwitchListTile(
-            secondary: const Icon(
-              Icons.graphic_eq_rounded,
-              color: AppColors.accent,
-            ),
+            secondary: const Icon(Icons.graphic_eq_rounded),
             title: const Text('Analyse automatique'),
             subtitle: const Text(
               'Analyse les nouveaux morceaux dès que possible, en arrière-plan',
@@ -287,7 +280,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             onChanged: settingsNotifier.setAutoAnalysis,
           ),
           ListTile(
-            leading: const Icon(Icons.replay_rounded, color: AppColors.accent),
+            leading: const Icon(Icons.replay_rounded),
             title: const Text('Retenter les morceaux en échec'),
             subtitle: Text(
               failedCount == 0
@@ -298,10 +291,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             onTap: analysisNotifier.retryFailed,
           ),
           ListTile(
-            leading: const Icon(
-              Icons.calculate_rounded,
-              color: AppColors.accent,
-            ),
+            leading: const Icon(Icons.calculate_rounded),
             title: const Text('Recalculer les catégories'),
             subtitle: const Text(
               'Réapplique les seuils sans réanalyser les fichiers',
@@ -314,7 +304,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
           const _Section('Données'),
           ListTile(
-            leading: const Icon(Icons.history_rounded, color: AppColors.accent),
+            leading: const Icon(Icons.history_rounded),
             title: const Text("Effacer l'historique d'écoute"),
             subtitle: Text(
               '$plays écoute${plays > 1 ? 's' : ''} enregistrée${plays > 1 ? 's' : ''}',
@@ -323,10 +313,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             onTap: _clearHistory,
           ),
           ListTile(
-            leading: const Icon(
-              Icons.cleaning_services_rounded,
-              color: AppColors.accent,
-            ),
+            leading: const Icon(Icons.cleaning_services_rounded),
             title: const Text('Nettoyer les données orphelines'),
             subtitle: const Text(
               'Supprime ce qui concerne des fichiers disparus',
@@ -334,10 +321,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             onTap: _cleanOrphans,
           ),
           ListTile(
-            leading: const Icon(Icons.delete_forever_rounded, color: _danger),
-            title: const Text(
+            leading: Icon(Icons.delete_forever_rounded, color: p.danger),
+            title: Text(
               'Réinitialiser les données locales',
-              style: TextStyle(color: _danger),
+              style: TextStyle(color: p.danger),
             ),
             subtitle: const Text('Favoris, playlists, historique, analyses'),
             onTap: _resetAll,
@@ -345,7 +332,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
           const _Section('À propos'),
           const ListTile(
-            leading: Icon(Icons.info_outline_rounded, color: AppColors.accent),
+            leading: Icon(Icons.info_outline_rounded),
             title: Text('$appName $appVersion'),
             subtitle: Text('$appTagline\nTout reste sur ton téléphone.'),
             isThreeLine: true,
@@ -363,12 +350,13 @@ class _Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
       child: Text(
         title.toUpperCase(),
-        style: const TextStyle(
-          color: AppColors.accent,
+        style: TextStyle(
+          color: p.highlight,
           fontSize: 12,
           fontWeight: FontWeight.w700,
           letterSpacing: 1.2,

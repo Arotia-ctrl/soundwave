@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../shared/widgets/track_artwork.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
+import '../../../shared/widgets/track_artwork.dart';
 import '../data/player_providers.dart';
 import 'now_playing_screen.dart';
 
@@ -11,6 +11,7 @@ class MiniPlayer extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.palette;
     // Ne se reconstruit que lorsque le morceau change
     final track = ref.watch(currentTrackProvider);
     if (track == null) return const SizedBox.shrink();
@@ -18,7 +19,7 @@ class MiniPlayer extends ConsumerWidget {
     final service = ref.read(playerServiceProvider);
 
     return Material(
-      color: AppColors.elevated,
+      color: p.surfaceSecondary,
       child: InkWell(
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute(
@@ -40,33 +41,23 @@ class MiniPlayer extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          track.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: AppColors.text,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        Text(
-                          track.artist,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: AppColors.textMuted,
-                            fontSize: 12,
-                          ),
-                        ),
+                        Text(track.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                color: p.textPrimary,
+                                fontWeight: FontWeight.w600)),
+                        Text(track.artist,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                color: p.textSecondary, fontSize: 12)),
                       ],
                     ),
                   ),
                   const _MiniPlayPause(),
                   IconButton(
-                    icon: const Icon(
-                      Icons.skip_next_rounded,
-                      color: AppColors.text,
-                    ),
+                    icon: Icon(Icons.skip_next_rounded, color: p.textPrimary),
                     onPressed: service.next,
                   ),
                 ],
@@ -84,6 +75,7 @@ class _MiniProgress extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.palette;
     final position = ref.watch(positionProvider).value ?? Duration.zero;
     final duration = ref.watch(durationProvider).value ?? Duration.zero;
     final progress = duration.inMilliseconds > 0
@@ -93,8 +85,8 @@ class _MiniProgress extends ConsumerWidget {
     return LinearProgressIndicator(
       value: progress,
       minHeight: 2,
-      color: AppColors.accent,
-      backgroundColor: AppColors.surface,
+      color: p.progressActive,
+      backgroundColor: p.progressTrack,
     );
   }
 }
@@ -104,11 +96,12 @@ class _MiniPlayPause extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.palette;
     final playing = ref.watch(playingProvider).value ?? false;
     return IconButton(
       icon: Icon(
         playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-        color: AppColors.text,
+        color: p.textPrimary,
         size: 30,
       ),
       onPressed: ref.read(playerServiceProvider).togglePlay,

@@ -3,7 +3,7 @@ import 'dart:collection';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_palette.dart';
 
 class ArtworkEntry {
   final Uint8List? bytes; // null = ce morceau n'a pas de pochette
@@ -102,8 +102,9 @@ class _TrackArtworkState extends State<TrackArtwork> {
     });
   }
 
-  @override
+    @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     final bytes = _bytes;
     final radius = BorderRadius.circular(widget.radius);
 
@@ -114,11 +115,11 @@ class _TrackArtworkState extends State<TrackArtwork> {
         borderRadius: radius,
         child: bytes == null
             ? Container(
-                color: AppColors.elevated,
+                color: p.surfaceSecondary,
                 child: Icon(
                   Icons.music_note_rounded,
                   size: widget.size * 0.45,
-                  color: AppColors.accent,
+                  color: p.highlight,
                 ),
               )
             : Image.memory(

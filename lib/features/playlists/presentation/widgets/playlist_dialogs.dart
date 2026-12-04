@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_palette.dart';
 import '../../../../shared/models/track.dart';
 import '../../data/playlist_providers.dart';
 
@@ -15,7 +15,6 @@ Future<String?> askPlaylistName(
   return showDialog<String>(
     context: context,
     builder: (ctx) => AlertDialog(
-      backgroundColor: AppColors.elevated,
       title: Text(title),
       content: TextField(
         controller: controller,
@@ -44,9 +43,9 @@ void showAddToPlaylistSheet(BuildContext context, Track track) {
 
   showModalBottomSheet<void>(
     context: context,
-    backgroundColor: AppColors.surface,
     builder: (sheetContext) => Consumer(
-      builder: (_, ref, _) {
+      builder: (context, ref, _) {
+        final p = context.palette;
         final playlists = ref.watch(playlistsProvider);
         final notifier = ref.read(playlistsProvider.notifier);
 
@@ -55,7 +54,7 @@ void showAddToPlaylistSheet(BuildContext context, Track track) {
             shrinkWrap: true,
             children: [
               ListTile(
-                leading: const Icon(Icons.add_rounded, color: AppColors.accent),
+                leading: Icon(Icons.add_rounded, color: p.highlight),
                 title: const Text('Nouvelle playlist'),
                 onTap: () async {
                   final name = await askPlaylistName(sheetContext);
@@ -68,29 +67,22 @@ void showAddToPlaylistSheet(BuildContext context, Track track) {
                   );
                 },
               ),
-              for (final p in playlists)
+              for (final pl in playlists)
                 ListTile(
-                  leading: const Icon(
-                    Icons.queue_music_rounded,
-                    color: AppColors.textMuted,
-                  ),
-                  title: Text(p.name),
-                  subtitle: Text(
-                    p.trackIds.contains(track.id)
-                        ? 'Déjà dans cette playlist'
-                        : '${p.trackIds.length} morceau${p.trackIds.length > 1 ? 'x' : ''}',
-                  ),
+                  leading: Icon(Icons.queue_music_rounded, color: p.textSecondary),
+                  title: Text(pl.name),
+                  subtitle: Text(pl.trackIds.contains(track.id)
+                      ? 'Déjà dans cette playlist'
+                      : '${pl.trackIds.length} morceau${pl.trackIds.length > 1 ? 'x' : ''}'),
                   onTap: () async {
-                    final already = p.trackIds.contains(track.id);
-                    if (!already) await notifier.addTrack(p.id, track.id);
+                    final already = pl.trackIds.contains(track.id);
+                    if (!already) await notifier.addTrack(pl.id, track.id);
                     if (sheetContext.mounted) Navigator.of(sheetContext).pop();
                     messenger.showSnackBar(
                       SnackBar(
-                        content: Text(
-                          already
-                              ? 'Déjà dans « ${p.name} »'
-                              : 'Ajouté à « ${p.name} »',
-                        ),
+                        content: Text(already
+                            ? 'Déjà dans « ${pl.name} »'
+                            : 'Ajouté à « ${pl.name} »'),
                       ),
                     );
                   },

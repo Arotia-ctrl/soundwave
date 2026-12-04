@@ -3,7 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import '../../../shared/models/track.dart';
 
 import '../../library/presentation/library_controller.dart';
@@ -141,8 +141,8 @@ class _Actions extends ConsumerWidget {
               icon: const Icon(Icons.shuffle_rounded),
               label: const Text('Aléatoire'),
               style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.accent,
-                side: const BorderSide(color: AppColors.primary),
+                foregroundColor: context.palette.highlight,
+                side: BorderSide(color: context.palette.primary),
               ),
             ),
           ),

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_palette.dart';
 import 'group_detail_screen.dart';
 import 'library_controller.dart';
 import 'widgets/track_tile.dart';
@@ -20,6 +20,7 @@ class LibraryScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.palette;
     final state = ref.watch(libraryProvider);
     final controller = ref.read(libraryProvider.notifier);
 
@@ -27,10 +28,7 @@ class LibraryScreen extends ConsumerWidget {
       length: 3,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(
-            'Library',
-            style: Theme.of(context).textTheme.headlineSmall,
-          ),
+          title: Text('Library', style: Theme.of(context).textTheme.headlineSmall),
           actions: [
             PopupMenuButton<SortMode>(
               icon: const Icon(Icons.sort_rounded),
@@ -49,7 +47,7 @@ class LibraryScreen extends ConsumerWidget {
                                 ? Icons.arrow_upward_rounded
                                 : Icons.arrow_downward_rounded,
                             size: 18,
-                            color: AppColors.accent,
+                            color: p.highlight,
                           ),
                       ],
                     ),
@@ -62,11 +60,11 @@ class LibraryScreen extends ConsumerWidget {
               onPressed: controller.scan,
             ),
           ],
-          bottom: const TabBar(
-            indicatorColor: AppColors.accent,
-            labelColor: AppColors.accent,
-            unselectedLabelColor: AppColors.textMuted,
-            tabs: [
+          bottom: TabBar(
+            indicatorColor: p.highlight,
+            labelColor: p.highlight,
+            unselectedLabelColor: p.textSecondary,
+            tabs: const [
               Tab(text: 'Songs'),
               Tab(text: 'Artists'),
               Tab(text: 'Albums'),
@@ -78,22 +76,17 @@ class LibraryScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildBody(
-    BuildContext context,
-    LibraryState state,
-    LibraryController controller,
-  ) {
+  Widget _buildBody(BuildContext context, LibraryState state, LibraryController controller) {
+    final p = context.palette;
+
     switch (state.status) {
       case LibraryStatus.loading:
-        return const Center(
-          child: CircularProgressIndicator(color: AppColors.accent),
-        );
+        return Center(child: CircularProgressIndicator(color: p.highlight));
 
       case LibraryStatus.permissionDenied:
         return _Message(
           icon: Icons.lock_outline_rounded,
-          text:
-              "SOUNDWAVE a besoin d'accéder à ta musique.\n"
+          text: "SOUNDWAVE a besoin d'accéder à ta musique.\n"
               "Si la fenêtre ne s'affiche plus, autorise l'accès dans "
               "Paramètres Android > Applications > soundwave > Autorisations.",
           buttonLabel: 'Autoriser',
@@ -127,7 +120,7 @@ class LibraryScreen extends ConsumerWidget {
                   hintText: 'Rechercher un titre, artiste, album, genre',
                   prefixIcon: const Icon(Icons.search_rounded),
                   filled: true,
-                  fillColor: AppColors.surface,
+                  fillColor: p.surfaceSecondary,
                   contentPadding: const EdgeInsets.symmetric(vertical: 0),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
@@ -162,11 +155,8 @@ class LibraryScreen extends ConsumerWidget {
     );
   }
 
-  Widget _groupsTab(
-    BuildContext context,
-    List<TrackGroup> groups,
-    IconData icon,
-  ) {
+  Widget _groupsTab(BuildContext context, List<TrackGroup> groups, IconData icon) {
+    final p = context.palette;
     if (groups.isEmpty) {
       return const Center(child: Text('Aucun résultat'));
     }
@@ -176,22 +166,14 @@ class LibraryScreen extends ConsumerWidget {
         final g = groups[i];
         return ListTile(
           leading: CircleAvatar(
-            backgroundColor: AppColors.elevated,
-            child: Icon(icon, color: AppColors.accent),
+            backgroundColor: p.surfaceSecondary,
+            child: Icon(icon, color: p.highlight),
           ),
-          title: Text(
-            g.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: AppColors.text),
-          ),
-          subtitle: Text(
-            '${g.tracks.length} morceau${g.tracks.length > 1 ? 'x' : ''}',
-          ),
+          title: Text(g.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+          subtitle: Text('${g.tracks.length} morceau${g.tracks.length > 1 ? 'x' : ''}'),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(
-              builder: (_) =>
-                  GroupDetailScreen(title: g.name, tracks: g.tracks),
+              builder: (_) => GroupDetailScreen(title: g.name, tracks: g.tracks),
             ),
           ),
         );
@@ -215,13 +197,14 @@ class _Message extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 56, color: AppColors.accent),
+            Icon(icon, size: 56, color: p.highlight),
             const SizedBox(height: 16),
             Text(text, textAlign: TextAlign.center),
             const SizedBox(height: 20),

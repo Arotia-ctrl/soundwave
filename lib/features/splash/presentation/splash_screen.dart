@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_info.dart';
 import '../../../core/navigation/main_shell.dart';
-import '../../../core/theme/app_colors.dart';
 
 /// Affiche l'animation, puis passe en fondu à l'application.
 class SplashGate extends StatefulWidget {
@@ -86,7 +85,7 @@ class _SplashScreenState extends State<SplashScreen>
       behavior: HitTestBehavior.opaque,
       onTap: _finish, // un toucher passe l'animation
       child: Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: _SplashColors.background,
         body: AnimatedBuilder(
           animation: _controller,
           builder: (context, _) {
@@ -112,7 +111,7 @@ class _SplashScreenState extends State<SplashScreen>
                         child: const Text(
                           appTagline,
                           style: TextStyle(
-                            color: AppColors.textMuted,
+                            color: _SplashColors.textMuted,
                             fontSize: 13,
                             letterSpacing: 0.5,
                           ),
@@ -183,7 +182,7 @@ class _Wordmark extends StatelessWidget {
               fontSize: 34,
               fontWeight: FontWeight.w800,
               // SOUND en blanc, WAVE en violet clair
-              color: i < 5 ? AppColors.text : AppColors.accent,
+              color: i < 5 ? _SplashColors.text : _SplashColors.accent,
             ),
           ),
         ),
@@ -232,8 +231,8 @@ class _BarsPainter extends CustomPainter {
       final cy = size.height / 2;
 
       paint.color = Color.lerp(
-        AppColors.primary,
-        AppColors.accent,
+        _SplashColors.primary,
+        _SplashColors.accent,
         i / (n - 1),
       )!;
       canvas.drawLine(
@@ -246,4 +245,14 @@ class _BarsPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_BarsPainter old) => old.t != t;
+}
+
+/// L'écran de démarrage garde toujours la même identité (celle de l'icône),
+/// quel que soit le thème choisi.
+class _SplashColors {
+  static const Color background = Color(0xFF090711);
+  static const Color primary = Color(0xFF9B5DE5);
+  static const Color accent = Color(0xFFC77DFF);
+  static const Color text = Color(0xFFF4F0FA);
+  static const Color textMuted = Color(0xFFA79BB8);
 }

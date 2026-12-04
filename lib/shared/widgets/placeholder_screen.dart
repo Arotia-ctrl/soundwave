@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../core/theme/app_colors.dart';
+
+import '../../core/theme/app_palette.dart';
 
 class PlaceholderScreen extends StatelessWidget {
   final String title;
@@ -15,6 +16,7 @@ class PlaceholderScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Scaffold(
       appBar: AppBar(
         title: Text(title, style: Theme.of(context).textTheme.headlineSmall),
@@ -25,14 +27,14 @@ class PlaceholderScreen extends StatelessWidget {
           children: [
             Container(
               padding: const EdgeInsets.all(24),
-              decoration: const BoxDecoration(
-                color: AppColors.elevated,
+              decoration: BoxDecoration(
+                color: p.surfaceSecondary,
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, size: 48, color: AppColors.accent),
+              child: Icon(icon, size: 48, color: p.highlight),
             ),
             const SizedBox(height: 20),
-            Text(subtitle, style: Theme.of(context).textTheme.bodyMedium),
+            Text(subtitle, style: TextStyle(color: p.textSecondary)),
           ],
         ),
       ),
