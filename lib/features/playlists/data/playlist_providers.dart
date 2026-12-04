@@ -5,6 +5,8 @@ import '../../../shared/models/track.dart';
 import '../../library/data/user_data_providers.dart';
 import '../../library/presentation/library_controller.dart';
 import '../domain/playlist.dart';
+import '../../home/data/daily_picks.dart';
+
 import 'playlist_repository.dart';
 
 final playlistRepositoryProvider = Provider<PlaylistRepository>(
@@ -128,6 +130,7 @@ final autoPlaylistsProvider = Provider<List<AutoPlaylist>>((ref) {
   final all = ref.watch(libraryProvider.select((s) => s.tracks));
   final favorites = ref.watch(favoritesProvider);
   final history = ref.watch(historyProvider);
+  final daily = ref.watch(dailyPicksProvider);
 
   final byId = {for (final t in all) t.id: t};
   List<Track> fromIds(Iterable<int> ids) => [
@@ -142,6 +145,12 @@ final autoPlaylistsProvider = Provider<List<AutoPlaylist>>((ref) {
     ..sort((a, b) => b.value.compareTo(a.value));
 
   return [
+    AutoPlaylist(
+      key: 'daily',
+      name: 'Playlist du jour',
+      icon: Icons.wb_sunny_rounded,
+      tracks: daily.playlist,
+    ),
     AutoPlaylist(
       key: 'favorites',
       name: 'Favorites',

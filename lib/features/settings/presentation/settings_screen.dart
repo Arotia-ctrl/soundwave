@@ -87,11 +87,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   Future<void> _cleanOrphans() async {
     final library = ref.read(libraryProvider);
-    if (library.status != LibraryStatus.ready || library.tracks.isEmpty) {
+    if (library.status != LibraryStatus.ready || library.allTracks.isEmpty) {
       _toast("Lance d'abord un scan de la bibliothèque.");
       return;
     }
-    final existing = {for (final t in library.tracks) t.id};
+    final existing = {for (final t in library.allTracks) t.id};
     final repo = ref.read(dataMaintenanceProvider);
 
     final count = await repo.countOrphans(existing);
@@ -166,6 +166,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         .where((r) => r.status == 'failed')
         .length;
     final plays = history.counts.values.fold<int>(0, (a, b) => a + b);
+    final hiddenCount = library.allTracks.length - library.tracks.length;
 
     return Scaffold(
       appBar: AppBar(
@@ -232,7 +233,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             leading: const Icon(Icons.refresh_rounded),
             title: const Text('Scanner maintenant'),
             subtitle: Text(
-              '${library.tracks.length} morceau${library.tracks.length > 1 ? 'x' : ''} trouvés',
+              '${library.tracks.length} morceau${library.tracks.length > 1 ? 'x' : ''}'
+              '${hiddenCount > 0 ? ' · $hiddenCount masqué${hiddenCount > 1 ? 's' : ''} (trop courts)' : ''}',
             ),
             onTap: () async {
               await ref.read(libraryProvider.notifier).scan();
@@ -240,6 +242,30 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 '${ref.read(libraryProvider).tracks.length} morceaux trouvés',
               );
             },
+          ),
+          _SliderSetting(
+            icon: Icons.filter_alt_rounded,
+            title: 'Durée minimale des morceaux',
+            min: 0,
+            max: 120,
+            step: 5,
+            value: settings.minDurationSeconds,
+            describe: (v) => v == 0
+                ? 'Aucun filtre : tous les fichiers audio sont affichés'
+                : 'Les fichiers de moins de $v s sont masqués (sonneries, notifications...)',
+            onCommit: settingsNotifier.setMinDurationSeconds,
+          ),
+
+          const _Section('Accueil'),
+          _SliderSetting(
+            icon: Icons.wb_sunny_rounded,
+            title: 'Taille de la playlist du jour',
+            min: 5,
+            max: 100,
+            step: 5,
+            value: settings.dailyPlaylistSize,
+            describe: (v) => '$v morceaux',
+            onCommit: settingsNotifier.setDailyPlaylistSize,
           ),
 
           const _Section('Lecture'),
@@ -361,6 +387,67 @@ class _Section extends StatelessWidget {
           fontWeight: FontWeight.w700,
           letterSpacing: 1.2,
         ),
+      ),
+    );
+  }
+}
+
+/// Un réglage numérique avec curseur. La valeur n'est enregistrée qu'au
+/// relâchement, pour ne pas écrire dans la base à chaque pixel.
+class _SliderSetting extends StatefulWidget {
+  final IconData icon;
+  final String title;
+  final int min;
+  final int max;
+  final int step;
+  final int value;
+  final String Function(int) describe;
+  final ValueChanged<int> onCommit;
+
+  const _SliderSetting({
+    required this.icon,
+    required this.title,
+    required this.min,
+    required this.max,
+    required this.step,
+    required this.value,
+    required this.describe,
+    required this.onCommit,
+  });
+
+  @override
+  State<_SliderSetting> createState() => _SliderSettingState();
+}
+
+class _SliderSettingState extends State<_SliderSetting> {
+  double? _drag;
+
+  @override
+  Widget build(BuildContext context) {
+    final current = (_drag ?? widget.value.toDouble())
+        .clamp(widget.min.toDouble(), widget.max.toDouble())
+        .toDouble();
+
+    return ListTile(
+      leading: Icon(widget.icon),
+      title: Text(widget.title),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(widget.describe(current.round())),
+          Slider(
+            value: current,
+            min: widget.min.toDouble(),
+            max: widget.max.toDouble(),
+            divisions: (widget.max - widget.min) ~/ widget.step,
+            label: '${current.round()}',
+            onChanged: (v) => setState(() => _drag = v),
+            onChangeEnd: (v) {
+              widget.onCommit(v.round());
+              setState(() => _drag = null);
+            },
+          ),
+        ],
       ),
     );
   }

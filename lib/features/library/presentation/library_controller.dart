@@ -1,8 +1,9 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../shared/models/track.dart';
 import '../../scanner/data/scanner_service.dart';
+import '../../settings/data/settings_controller.dart';
 
 enum LibraryStatus { loading, ready, permissionDenied, error }
 
@@ -14,9 +15,27 @@ class TrackGroup {
   const TrackGroup(this.name, this.tracks);
 }
 
+/// Retire les fichiers plus courts que [minSeconds] (sonneries, notifications...).
+/// Un fichier à durée inconnue est conservé : mieux vaut un son de trop
+/// qu'une vraie chanson cachée.
+List<Track> filterByMinDuration(List<Track> tracks, int minSeconds) {
+  if (minSeconds <= 0) return tracks;
+  final minMs = minSeconds * 1000;
+  return [
+    for (final t in tracks)
+      if (t.durationMs <= 0 || t.durationMs >= minMs) t,
+  ];
+}
+
 class LibraryState {
   final LibraryStatus status;
+
+  /// Tous les fichiers audio trouvés sur le téléphone.
+  final List<Track> allTracks;
+
+  /// Ceux qui sont affichés dans l'application (après le filtre de durée).
   final List<Track> tracks;
+
   final String query;
   final SortMode sort;
   final bool ascending;
@@ -24,6 +43,7 @@ class LibraryState {
 
   const LibraryState({
     this.status = LibraryStatus.loading,
+    this.allTracks = const [],
     this.tracks = const [],
     this.query = '',
     this.sort = SortMode.title,
@@ -33,6 +53,7 @@ class LibraryState {
 
   LibraryState copyWith({
     LibraryStatus? status,
+    List<Track>? allTracks,
     List<Track>? tracks,
     String? query,
     SortMode? sort,
@@ -41,6 +62,7 @@ class LibraryState {
   }) {
     return LibraryState(
       status: status ?? this.status,
+      allTracks: allTracks ?? this.allTracks,
       tracks: tracks ?? this.tracks,
       query: query ?? this.query,
       sort: sort ?? this.sort,
@@ -115,6 +137,16 @@ final libraryProvider = NotifierProvider<LibraryController, LibraryState>(
 class LibraryController extends Notifier<LibraryState> {
   @override
   LibraryState build() {
+    // Le filtre de durée se réapplique dès qu'on le règle dans Settings
+    ref.listen(settingsProvider.select((s) => s.minDurationSeconds), (
+      previous,
+      next,
+    ) {
+      state = state.copyWith(
+        tracks: filterByMinDuration(state.allTracks, next),
+      );
+    });
+
     Future.microtask(scan);
     return const LibraryState();
   }
@@ -132,8 +164,13 @@ class LibraryController extends Notifier<LibraryState> {
         }
         return;
       }
-      final tracks = await scanner.scan();
-      state = state.copyWith(status: LibraryStatus.ready, tracks: tracks);
+      final all = await scanner.scan();
+      final minSeconds = ref.read(settingsProvider).minDurationSeconds;
+      state = state.copyWith(
+        status: LibraryStatus.ready,
+        allTracks: all,
+        tracks: filterByMinDuration(all, minSeconds),
+      );
     } catch (e) {
       if (!silent) {
         state = state.copyWith(
